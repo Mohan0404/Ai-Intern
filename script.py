@@ -57,7 +57,6 @@ def train():
     # Save
     joblib.dump(pipeline, MODEL_FILENAME)
     print(f"✅ Model saved as {MODEL_FILENAME}")
-
 def predict():
     if not os.path.exists(MODEL_FILENAME):
         print(f"ERROR: Model file {MODEL_FILENAME} not found. Please train the model first.")
@@ -69,10 +68,17 @@ def predict():
         print("ERROR: Unlabeled data must have a column 'cleaned_body'")
         return
 
-    # FILL any blank emails just in case (optional; can also drop them)
+    # Drop empty rows
     new_df = new_df.dropna(subset=['cleaned_body'])
 
+    # Predict
     new_df['predicted_category'] = pipeline.predict(new_df['cleaned_body'])
+
+    # Drop 'tokens' column if exists
+    if 'tokens' in new_df.columns:
+        new_df = new_df.drop(columns=['tokens'])
+
+    # Save results
     new_df.to_csv(PREDICTION_OUTPUT, index=False)
     print(f"✅ Predictions saved to {PREDICTION_OUTPUT}")
 
