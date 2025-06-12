@@ -87,14 +87,24 @@ def read_inbox_and_save(creds):
         headers = payload.get("headers", [])
         sender = next((h['value'] for h in headers if h['name'].lower() == 'from'), "Unknown")
         body = get_email_body(payload)
-        output.append({"email_number": i, "sender": sender, "body": body.strip()})
+
+        gmail_id = msg_data['id']
+        gmail_link = f'https://mail.google.com/mail/u/0/#inbox/{gmail_id}'
+
+        output.append({
+            "email_number": i,
+            "id": gmail_id,
+            "sender": sender,
+            "body": body.strip(),
+            "link": gmail_link
+        })
 
     # Save to file
     with open(OUTPUT_FILE, 'w', encoding='utf-8') as f:
         for email in output:
             f.write(json.dumps(email, ensure_ascii=False) + "\n")
 
-    print(f"\n✅ Saved email bodies to: {OUTPUT_FILE}")
+    print(f"\n✅ Saved email bodies with links to: {OUTPUT_FILE}")
 
 
 # --- Main Entry ---

@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-  <meta charset="UTF-8">
+  <meta charset="UTF-8" />
   <title>Email Classifier Viewer</title>
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600&display=swap" rel="stylesheet">
   <style>
@@ -17,7 +17,6 @@
       text-align: center;
       font-size: 2rem;
       margin-bottom: 2rem;
-      color: #2c3e50;
     }
 
     .category {
@@ -27,34 +26,6 @@
       background-color: #ffffff;
       border-radius: 8px;
       box-shadow: 0 2px 8px rgba(0,0,0,0.05);
-    }
-
-    .category h2 {
-      font-size: 1.5rem;
-      margin-bottom: 1rem;
-      padding-bottom: 0.5rem;
-      border-bottom: 2px solid #ecf0f1;
-      color: #34495e;
-    }
-
-    .email {
-      margin-bottom: 12px;
-      padding: 1rem;
-      border-radius: 6px;
-      background-color: #f4f6f9;
-      box-shadow: 0 1px 3px rgba(0,0,0,0.08);
-    }
-
-    .sender {
-      font-weight: 600;
-      color: #2c3e50;
-      margin-bottom: 5px;
-    }
-
-    .content {
-      font-size: 0.95rem;
-      line-height: 1.5;
-      color: #555;
     }
 
     .tag {
@@ -67,64 +38,132 @@
       margin-bottom: 1rem;
     }
 
-    @media (max-width: 768px) {
-      body {
-        padding: 1rem;
-      }
+    .email {
+      margin-bottom: 12px;
+      padding: 1rem;
+      border-radius: 6px;
+      background-color: #f4f6f9;
+      box-shadow: 0 1px 3px rgba(0,0,0,0.08);
+    }
+
+    .sender {
+      font-weight: 600;
+      margin-bottom: 6px;
+    }
+
+    .link {
+      color: #2980b9;
+      text-decoration: none;
+      cursor: pointer;
+    }
+
+    .link:hover {
+      text-decoration: underline;
+    }
+
+    #email-view {
+      display: none;
+      max-width: 800px;
+      margin: auto;
+      background: #fff;
+      padding: 2rem;
+      border-radius: 10px;
+      box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+    }
+
+    #back-button {
+      background-color: #3498db;
+      color: white;
+      padding: 8px 16px;
+      border: none;
+      border-radius: 5px;
+      cursor: pointer;
+      margin-bottom: 1rem;
+    }
+
+    #back-button:hover {
+      background-color: #2980b9;
     }
   </style>
 </head>
 <body>
 
   <h1>Email Classification Results</h1>
-  <div id="output"></div>
+
+  <div id="email-list"></div>
+
+  <div id="email-view">
+    <button id="back-button">← Back</button>
+    <h2 id="view-sender"></h2>
+    <p id="view-body"></p>
+  </div>
 
   <script src="https://cdn.jsdelivr.net/npm/papaparse@5.3.2/papaparse.min.js"></script>
   <script>
+    let emails = [];
+
     Papa.parse("emails_with_predictions.csv", {
       download: true,
       header: true,
       complete: function(results) {
-        const data = results.data;
-        const grouped = {};
+        emails = results.data;
+        renderList();
+      }
+    });
 
-        data.forEach(row => {
-          const category = row.predicted_category;
-          if (!grouped[category]) grouped[category] = [];
-          grouped[category].push(row);
+    function renderList() {
+      const outputDiv = document.getElementById("email-list");
+      outputDiv.innerHTML = "";
+
+      const grouped = {};
+
+      emails.forEach(row => {
+        const category = row.predicted_category;
+        if (!grouped[category]) grouped[category] = [];
+        grouped[category].push(row);
+      });
+
+      for (const [category, group] of Object.entries(grouped)) {
+        const section = document.createElement("div");
+        section.className = "category";
+
+        const tag = document.createElement("div");
+        tag.className = "tag";
+        tag.textContent = category;
+        section.appendChild(tag);
+
+        group.forEach(email => {
+          const emailDiv = document.createElement("div");
+          emailDiv.className = "email";
+
+          const sender = document.createElement("div");
+          sender.className = "sender";
+          sender.textContent = `From: ${email.sender}`;
+
+          const link = document.createElement("div");
+          link.className = "link";
+          link.textContent = "View Email";
+          link.onclick = () => showEmail(email);
+
+          emailDiv.appendChild(sender);
+          emailDiv.appendChild(link);
+          section.appendChild(emailDiv);
         });
 
-        const outputDiv = document.getElementById("output");
-
-        for (const [category, emails] of Object.entries(grouped)) {
-          const section = document.createElement("div");
-          section.className = "category";
-
-          const tag = document.createElement("div");
-          tag.className = "tag";
-          tag.textContent = category;
-          section.appendChild(tag);
-
-          emails.forEach(email => {
-            const emailDiv = document.createElement("div");
-            emailDiv.className = "email";
-
-            const sender = document.createElement("div");
-            sender.className = "sender";
-            sender.textContent = `From: ${email.sender}`;
-
-            const body = document.createElement("div");
-            body.className = "content";
-            body.textContent = email.cleaned_body;
-
-            emailDiv.appendChild(sender);
-            emailDiv.appendChild(body);
-            section.appendChild(emailDiv);
-          });
-
-          outputDiv.appendChild(section);
-        }
+        outputDiv.appendChild(section);
       }
+    }
+
+    function showEmail(email) {
+      document.getElementById("email-list").style.display = "none";
+      document.getElementById("email-view").style.display = "block";
+      document.getElementById("view-sender").textContent = `From: ${email.sender}`;
+      document.getElementById("view-body").textContent = email.cleaned_body;
+    }
+
+    document.getElementById("back-button").addEventListener("click", () => {
+      document.getElementById("email-view").style.display = "none";
+      document.getElementById("email-list").style.display = "block";
     });
   </script>
 

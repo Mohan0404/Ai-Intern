@@ -10,11 +10,11 @@ import sys
 import os
 
 # --- USER CONFIGURATION ---
-MODE = 'train'   # set to 'train' for training, 'predict' for prediction
-MODEL_TYPE = 'random_forest'   # 'random_forest' or 'svc'
+MODE = 'train'  # 'train' or 'predict'
+MODEL_TYPE = 'random_forest'  # 'random_forest' or 'svc'
 
-LABELED_DATA = 'training_data.csv'          # <-- Updated to match your filename
-UNLABELED_DATA = 'emails_preprocessed.csv'     # uses for prediction
+LABELED_DATA = 'training_data.csv'
+UNLABELED_DATA = 'emails_preprocessed.csv'
 MODEL_FILENAME = f'email_classifier_{MODEL_TYPE}.pkl'
 PREDICTION_OUTPUT = 'emails_with_predictions.csv'
 
@@ -38,7 +38,6 @@ def train():
         print("ERROR: Labeled data must have columns 'cleaned_body' and 'category'")
         return
 
-    # REMOVE rows with missing data!
     df = df.dropna(subset=['cleaned_body', 'category'])
 
     X = df['cleaned_body']
@@ -49,14 +48,13 @@ def train():
     pipeline = build_pipeline(MODEL_TYPE)
     pipeline.fit(X_train, y_train)
 
-    # Evaluate
     y_pred = pipeline.predict(X_test)
     print("\n=== Classification Report ===")
     print(classification_report(y_test, y_pred))
 
-    # Save
     joblib.dump(pipeline, MODEL_FILENAME)
     print(f"✅ Model saved as {MODEL_FILENAME}")
+
 def predict():
     if not os.path.exists(MODEL_FILENAME):
         print(f"ERROR: Model file {MODEL_FILENAME} not found. Please train the model first.")
@@ -68,22 +66,18 @@ def predict():
         print("ERROR: Unlabeled data must have a column 'cleaned_body'")
         return
 
-    # Drop empty rows
     new_df = new_df.dropna(subset=['cleaned_body'])
 
-    # Predict
     new_df['predicted_category'] = pipeline.predict(new_df['cleaned_body'])
 
-    # Drop 'tokens' column if exists
-    if 'tokens' in new_df.columns:
-        new_df = new_df.drop(columns=['tokens'])
+    # Remove unused columns
+    new_df = new_df.drop(columns=[col for col in ['tokens'] if col in new_df.columns])
 
-    # Save results
+    # Save final file
     new_df.to_csv(PREDICTION_OUTPUT, index=False)
     print(f"✅ Predictions saved to {PREDICTION_OUTPUT}")
 
 if __name__ == '__main__':
-    # Optional: allow mode override as CLI arg (python script.py train or python script.py predict)
     if len(sys.argv) > 1:
         MODE = sys.argv[1].strip().lower()
 
